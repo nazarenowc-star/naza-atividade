@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f5132" />
+  <title>NAZA Audit — Plano de Ação + Aderência Integrada</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <!-- Dexie.js para IndexedDB -->
+  <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
+  <style>
+    :root {
+      --bg:#e8fff0;
+      --bg-soft:#d8f9e4;
+      --panel:rgba(255, 255, 255, .88);
+      --panel-soft:rgba(255,255,255,.72);
+      --panel-strong:#f7fffa;
+      --border:rgba(34,102,72,.12);
+      --text:#143322;
+      --muted:#4f7862;
+      --accent:#34d399;
+      --accent2:#10b981;
+      --ok:#16a34a;
+      --warn:#d97706;
+      --bad:#dc2626;
+      --violet:#8b5cf6;
+      --shadow:0 18px 40px rgba(22,101,52,.10);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    html,body{margin:0;padding:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:
+      radial-gradient(circle at top left, rgba(52,211,153,.20), transparent 28%),
+      radial-gradient(circle at top right, rgba(110,231,183,.22), transparent 24%),
+      linear-gradient(180deg, #f4fff7 0%, #dffbe8 100%);
+      color:var(--text)}
+    body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg, rgba(255,255,255,.55), transparent 20%, transparent 82%, rgba(187,247,208,.20));pointer-events:none;z-index:0}
+    body::after{content:"NAZA Audit";position:fixed;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-24deg);font-size:clamp(66px,14vw,170px);font-weight:800;letter-spacing:.08em;color:#0f5132;opacity:.04;pointer-events:none;z-index:0;white-space:nowrap}
+    .app, header .inner{position:relative;z-index:1}
+    header{position:sticky;top:0;z-index:30;backdrop-filter:blur(18px);background:rgba(240,255,246,.82);border-bottom:1px solid rgba(22,101,52,.10);box-shadow:0 8px 30px rgba(22,101,52,.08)}
+    header .inner{max-width:1680px;margin:0 auto;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:14px}
+    .brand-mark{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#4fd1c5,#5b8cff 58%,#8b5cf6);display:grid;place-items:center;color:#06101c;font-weight:900;letter-spacing:.06em;box-shadow:0 14px 28px rgba(79,209,197,.24)}
+    .brand-text strong{display:block;font-size:1.2rem;color:#10331f}
+    .brand-text span{font-size:.86rem;color:var(--muted)}
+    .tagline{max-width:680px;text-align:right;color:#456b58;font-size:.88rem;line-height:1.45}
+    .app{max-width:1680px;margin:0 auto;padding:18px 20px 32px}
+    .toolbar,.cloud-quick,.form-actions,.tab-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .toolbar{margin-bottom:14px;padding:12px;border:1px solid var(--border);background:rgba(255,255,255,.72);border-radius:20px;box-shadow:var(--shadow);backdrop-filter:blur(10px)}
+    input,select,textarea,button{font:inherit}
+    input[type="search"], .form-grid input, .form-grid select, .form-grid textarea, .filters-grid input, .filters-grid select, #sbEmail, #sbPass {
+      border:1px solid rgba(20,83,45,.12);background:rgba(255,255,255,.92);color:var(--text);border-radius:14px;padding:11px 13px;outline:none;transition:.2s border-color,.2s box-shadow,.2s transform;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.80);
+    }
+    input::placeholder, textarea::placeholder{color:#7b9a86}
+    input:focus, select:focus, textarea:focus{border-color:rgba(79,209,197,.72);box-shadow:0 0 0 4px rgba(79,209,197,.10)}
+    button,.filebtn,.tab-btn{border:1px solid rgba(20,83,45,.12);background:rgba(255,255,255,.88);color:var(--text);border-radius:14px;padding:10px 14px;cursor:pointer;box-shadow:0 10px 20px rgba(22,101,52,.08);transition:transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;display:inline-flex;align-items:center;gap:8px}
+    button:hover,.filebtn:hover,.tab-btn:hover{transform:translateY(-1px);border-color:rgba(16,185,129,.38);background:rgba(236,253,245,.96)}
+    button.primary{background:linear-gradient(135deg,#34d399,#10b981);border-color:transparent;color:#05321c;font-weight:800}
+    button.secondary{background:rgba(16,185,129,.10);color:#0f5132;border-color:rgba(16,185,129,.20)}
+    button.danger{background:rgba(239,68,68,.12);color:#ffd5d5;border-color:rgba(239,68,68,.24)}
+    button.warning{background:rgba(245,158,11,.12);color:#92400e;border-color:rgba(245,158,11,.24)}
+    .filebtn input{display:none}
+    .tab-nav{margin-bottom:14px;padding:8px;border:1px solid var(--border);background:rgba(255,255,255,.76);border-radius:20px;box-shadow:var(--shadow);backdrop-filter:blur(10px)}
+    .tab-btn{font-weight:700;border-radius:14px;padding:12px 16px}
+    .tab-btn.active{background:linear-gradient(135deg,rgba(52,211,153,.20),rgba(16,185,129,.14));border-color:rgba(16,185,129,.32);box-shadow:inset 0 0 0 1px rgba(16,185,129,.12), 0 12px 24px rgba(22,101,52,.10)}
+    .layout{display:grid;grid-template-columns:minmax(360px,430px) 1fr;gap:14px;align-items:start}
+    .layout > section:last-child{min-width:0}
+    @media (max-width:1180px){.layout{grid-template-columns:1fr}.tagline{text-align:left}}
+    .panel,.card,.consult-panel{background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(244,255,247,.94));border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);backdrop-filter:blur(12px)}
+    .panel,.consult-panel{padding:16px}
+    .consult-panel{margin-bottom:14px}
+    .consult-panel h3,.panel h2,.card h3{margin:0 0 12px;color:#123524;letter-spacing:.01em}
+    .footer-help,.meta{color:var(--muted)}
+    .panel h2 small,.card h3 small{color:var(--muted)}
+    .filters-grid{display:grid;grid-template-columns:repeat(5,minmax(140px,1fr));gap:10px}
+    @media (max-width:1200px){.filters-grid{grid-template-columns:repeat(2,minmax(140px,1fr))}}
+    @media (max-width:760px){.filters-grid{grid-template-columns:1fr}}
+    .filters-grid label,.form-grid label{display:flex;flex-direction:column;gap:7px;color:#244c37;font-size:.92rem}
+    .cloud-quick{margin-top:14px;gap:10px}
+    .cloud-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(34,197,94,.12);color:#0f5132;border:1px solid rgba(34,197,94,.22);padding:10px 13px;border-radius:999px;font-weight:700}
+    .cloud-badge::before{content:"";width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e}
+    .cloud-badge.offline{background:rgba(239,68,68,.12);color:#991b1b;border-color:rgba(239,68,68,.22)}
+    .cloud-badge.offline::before{background:#ef4444;box-shadow:0 0 10px #ef4444}
+    .cloud-badge.syncing{background:rgba(245,158,11,.12);color:#92400e;border-color:rgba(245,158,11,.22)}
+    .cloud-badge.syncing::before{background:#f59e0b;box-shadow:0 0 10px #f59e0b;animation:pulse 1.5s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));gap:12px}
+    .form-grid .full{grid-column:1/-1}
+    @media (max-width:760px){.form-grid{grid-template-columns:1fr}}
+    textarea{min-height:94px;resize:vertical}
+    .kpis{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+    @media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(150px,1fr))}}
+    @media (max-width:620px){.kpis{grid-template-columns:1fr}}
+    .kpi{padding:16px 16px 14px;border-radius:20px;background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(243,255,246,.96));border:1px solid var(--border);box-shadow:var(--shadow);position:relative;overflow:hidden}
+    .kpi::after{content:"";position:absolute;inset:auto -30px -30px auto;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle, rgba(91,140,255,.18), transparent 70%)}
+    .kpi .label{display:block;color:#5f806d;font-size:.84rem;text-transform:uppercase;letter-spacing:.08em}
+    .kpi .value{display:block;font-size:2rem;font-weight:800;margin-top:6px;color:#fff}
+    .kpi .hint{display:block;margin-top:8px;color:#9fb2cf;font-size:.85rem}
+    .insights ul{margin:0;padding-left:18px;color:#dce9ff}
+    .insights li{margin:8px 0;line-height:1.5}
+    .charts{display:grid;grid-template-columns:repeat(2,minmax(290px,1fr));gap:12px}
+    @media (max-width:980px){.charts{grid-template-columns:1fr}}
+    .card{padding:14px;position:relative;overflow:hidden;min-width:0}
+    .card::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:linear-gradient(90deg, transparent, rgba(79,209,197,.7), transparent)}
+    .chart-box{position:relative;height:320px;background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:8px}
+    .chart-box.tall{height:430px}
+    .gauges-grid{display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:12px}
+    @media (max-width:620px){.gauges-grid{grid-template-columns:1fr}}
+    .gauge-shell{padding:14px;background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);border-radius:20px;text-align:center}
+    .gauge-box{position:relative;height:180px}
+    .gauge-txt{display:none}
+    .gauge-sub{color:#2f5f49;font-size:.98rem;font-weight:600;letter-spacing:.01em;text-shadow:0 1px 0 rgba(255,255,255,.32)}
+    .scroll{overflow:auto;border-radius:18px;border:1px solid rgba(255,255,255,.06)}
+    table{width:100%;border-collapse:separate;border-spacing:0;min-width:920px;background:rgba(255,255,255,.02)}
+    thead th{position:sticky;top:0;background:#12203c;color:#eff6ff;text-align:left;font-size:.82rem;text-transform:uppercase;letter-spacing:.06em}
+    th,td{padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+    tbody tr:nth-child(even){background:rgba(255,255,255,.02)}
+    tbody tr:hover{background:rgba(91,140,255,.08)}
+    tbody tr.hidden-row{opacity:.5;background:rgba(0,0,0,.05)}
+    tbody tr.hidden-row td{text-decoration:line-through;color:#6b7280}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.08);font-size:.8rem;font-weight:700;white-space:nowrap}
+    .pill.ok{background:rgba(34,197,94,.12);color:#d9ffe5}
+    .pill.warn{background:rgba(245,158,11,.14);color:#ffe7ba}
+    .pill.bad{background:rgba(239,68,68,.14);color:#ffd6d6}
+    .pill.info{background:rgba(91,140,255,.14);color:#dbe6ff}
+    .footer-help{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.12);line-height:1.5}
+    .hidden-tab{display:none !important}
+    .activities-header{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    .tab-note{color:#9fb2cf;font-size:.9rem}
+    @media (max-width:860px){
+      .app{padding:14px}
+      header .inner{padding:14px}
+      .toolbar{padding:10px}
+      .tab-btn{flex:1 1 160px;justify-content:center}
+      button,.filebtn,.tab-btn{width:auto}
+    }
+
+    .filters-grid.filters-grid-extended{grid-template-columns:repeat(6,minmax(140px,1fr))}
+    @media (max-width:1320px){.filters-grid.filters-grid-extended{grid-template-columns:repeat(3,minmax(140px,1fr))}}
+    @media (max-width:760px){.filters-grid.filters-grid-extended{grid-template-columns:1fr}}
+    .selection-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 14px}
+    .selection-chip{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:999px;background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.18);font-weight:700;color:#134e38}
+    .selection-chip strong{font-size:.95rem}
+    .photo-trigger{margin-top:10px}
+    .photo-panel{margin-top:12px;padding:12px;border-radius:18px;background:rgba(255,255,255,.6);border:1px dashed rgba(20,83,45,.14)}
+    .photo-panel.hidden{display:none}
+    .photo-grid{display:grid;grid-template-columns:repeat(2,minmax(160px,1fr));gap:12px}
+    @media (max-width:760px){.photo-grid{grid-template-columns:1fr}}
+    .photo-slot{padding:10px;border-radius:16px;background:rgba(255,255,255,.72);border:1px solid rgba(20,83,45,.10)}
+    .photo-slot h4{margin:0 0 10px;font-size:.95rem;color:#1b4332}
+    .photo-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:8px;margin-top:10px}
+    .photo-thumb{position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(20,83,45,.14);background:#fff;aspect-ratio:1/1}
+    .photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .photo-thumb button{position:absolute;top:6px;right:6px;padding:4px 7px;border-radius:999px;font-size:.75rem;line-height:1;box-shadow:0 4px 10px rgba(0,0,0,.16)}
+    .mini-help{font-size:.8rem;color:#5b7f6d;margin-top:8px;line-height:1.4}
+    .formula-note{padding:10px 12px;border-radius:14px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.16);color:#27573f;font-size:.84rem;line-height:1.45}
+    .table-check{transform:scale(1.12);accent-color:#10b981;cursor:pointer}
+    .photos-pair{display:grid;grid-template-columns:repeat(2,minmax(76px,1fr));gap:8px;min-width:170px}
+    .photos-pair.single{grid-template-columns:1fr}
+    .photo-card-mini{display:flex;flex-direction:column;gap:4px}
+    .photo-card-mini span{font-size:.72rem;color:#4f7862;font-weight:700;text-align:center}
+    .photo-card-mini img{width:100%;height:78px;object-fit:cover;border-radius:10px;border:1px solid rgba(20,83,45,.14);background:#fff}
+    .photo-empty{font-size:.78rem;color:#7a9787;padding:8px;border:1px dashed rgba(20,83,45,.14);border-radius:10px;text-align:center;background:rgba(255,255,255,.55)}
+    .status-pill{display:inline-flex;align-items:center;padding:7px 10px;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid rgba(20,83,45,.12);white-space:nowrap}
+    .status-pill.s-Concluída{background:rgba(22,163,74,.10);color:#166534}
+    .status-pill.s-Em-andamento{background:rgba(59,130,246,.10);color:#1d4ed8}
+    .status-pill.s-Atrasada{background:rgba(239,68,68,.10);color:#b91c1c}
+    .status-pill.s-Reprogramada{background:rgba(245,158,11,.12);color:#b45309}
+    .status-pill.s-Não-iniciada{background:rgba(139,92,246,.10);color:#6d28d9}
+    .row-actions{display:flex;flex-wrap:wrap;gap:8px}
+    .toolbar-right{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .sync-status{font-size:.85rem;color:#4f7862;margin-left:auto}
+    .hidden-activities-info{background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.2);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:.9rem;color:#6d28d9;display:none}
+    .hidden-activities-info.visible{display:block}
+  </style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <div class="brand">
+      <div class="brand-mark">NAZA</div>
+      <div class="brand-text">
+        <strong>NAZA Audit</strong>
+        <span>Plano de Ação · Aderência Integrada · Gestão Visual</span>
+      </div>
+    </div>
+    <div class="tagline">Frente operacional para digitar as atividades diretamente no HTML, com todos os gráficos dos dois painéis e aderência calculada no padrão do arquivo de aderência.</div>
+  </div>
+</header>
+
+<div class="app">
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Busca rápida por tipo, estrutura, ação, local ou responsável" style="flex:1;min-width:220px" />
+    <button class="primary" id="btnNew">+ Nova atividade</button>
+    <button id="btnExport">Exportar JSON</button>
+    <label class="filebtn">Importar JSON<input type="file" id="importFile" accept=".json,application/json" /></label>
+    <button id="btnPdf">PDF executivo</button>
+    <button class="warning" id="btnToggleHidden">🙈 Mostrar ocultas</button>
+    <button class="danger" id="btnReset">Limpar base local</button>
+    <span class="sync-status" id="syncStatus">⚡ IndexedDB pronto</span>
+  </div>
+
+  <div class="hidden-activities-info" id="hiddenInfo">
+    <strong>Atividades ocultas:</strong> <span id="hiddenCount">0</span> atividade(s) oculta(s). Use o botão "Mostrar ocultas" na toolbar para visualizá-las.
+  </div>
+
+  <div class="consult-panel">
+    <h3>Filtros de consulta e sincronização</h3>
+    <div class="filters-grid filters-grid-extended">
+      <label>Estrutura<select id="fEstrutura"><option value="">Todas</option></select></label>
+      <label>Tipo<select id="fTipo"><option value="">Todos</option></select></label>
+      <label>Responsável<select id="fResponsavel"><option value="">Todos</option></select></label>
+      <label>Status<select id="fStatus"><option value="">Todos</option></select></label>
+      <label>Início planejado de<input type="date" id="fDataIni" /></label>
+      <label>Término planejado até<input type="date" id="fDataLimite" /></label>
+    </div>
+    <div class="cloud-quick" style="margin-top:12px">
+      <span class="cloud-badge" id="sbStatus">MySQL/PHP pronto para sincronizar</span>
+      <input type="email" id="sbEmail" placeholder="e-mail do sistema" />
+      <input type="password" id="sbPass" placeholder="senha" />
+      <button class="secondary" id="btnSbSignup">Criar acesso</button>
+      <button class="primary" id="btnSbLogin">Entrar</button>
+      <button id="btnSbPush">Enviar</button>
+      <button id="btnSbPull">Baixar</button>
+      <button id="btnSbLogout">Sair</button>
+    </div>
+    <div class="footer-help">Sistema usa IndexedDB (sem limite de 5MB). Fotos são comprimidas automaticamente. Funciona offline e sincroniza quando voltar a internet.</div>
+  </div>
+
+  <div class="tab-nav" id="tabNav">
+    <button type="button" class="tab-btn active" data-tab="dashboard">Dashboard executivo</button>
+    <button type="button" class="tab-btn" data-tab="activities">Lista de atividades</button>
+  </div>
+
+  <div class="layout">
+    <section class="panel">
+      <h2 id="formTitle">Cadastro de atividade</h2>
+      <form id="f">
+        <div class="form-grid">
+          <label>Tipo<input name="tipo" required placeholder="ex.: INFRA" /></label>
+          <label>Estrutura<input name="estrutura" placeholder="ex.: CAVA GERMANO" /></label>
+          <label class="full">Local / praça<input name="local" placeholder="Onde?" /></label>
+          <label class="full">Ação (o quê?)<textarea name="acao" placeholder="Descreva a atividade"></textarea></label>
+          <label>Responsável<input name="responsavel" placeholder="Quem?" /></label>
+          <label>Status
+            <select name="status">
+              <option>Em andamento</option>
+              <option>Concluída</option>
+              <option>Atrasada</option>
+              <option>Reprogramada</option>
+              <option>Não iniciada</option>
+            </select>
+          </label>
+          <label>Início planejado<input name="iniPlan" type="date" /></label>
+          <label>Término planejado<input name="fimPlan" type="date" /></label>
+          <label>Início realizado<input name="iniReal" type="date" /></label>
+          <label>Término reprogramado<input name="fimReprog" type="date" /></label>
+          <label>Término realizado<input name="fimReal" type="date" /></label>
+          <label>Qtd. programada<input name="qProg" type="number" step="any" placeholder="opcional" /></label>
+          <label>Qtd. realizada<input name="qReal" type="number" step="any" placeholder="opcional" /></label>
+          <label>% concluído (0–100)<input name="pctConc" type="number" min="0" max="100" step="any" placeholder="ex.: 75" /></label>
+          <label>% planejado (0–100)<input name="pctPlan" type="number" min="0" max="100" step="any" placeholder="ex.: 100" /></label>
+          <label>Farol<input name="farol" placeholder="ex.: n / s" maxlength="5" /></label>
+          <label>Causa provável do atraso
+            <select name="causaAtraso">
+              <option value="">— Não aplicável —</option>
+              <option>Recursos humanos</option>
+              <option>Equipamento / meio físico</option>
+              <option>Logística ou fornecedor</option>
+              <option>Clima ou segurança</option>
+              <option>Projeto ou escopo</option>
+              <option>Aprovações ou licenças</option>
+              <option>Outro</option>
+            </select>
+          </label>
+          <label class="full">Observações<textarea name="obs" placeholder="Anotações adicionais"></textarea></label>
+        </div>
+        <div class="form-actions" style="margin-top:12px">
+          <button type="submit" class="primary" id="btnSave">Salvar atividade</button>
+          <button type="button" id="btnCancel">Cancelar edição</button>
+        </div>
+        <div class="formula-note" style="margin-top:12px">
+          <strong>Cálculo automático:</strong> quando houver <strong>Qtd. programada</strong> e <strong>Qtd. realizada</strong>, o sistema calcula <strong>% concluído = (qtd. realizada ÷ qtd. programada) × 100</strong>. O <strong>% planejado</strong> continua aceitando valor manual; se ficar em branco, o dashboard usa o avanço previsto pelas datas planejadas.
+        </div>
+        <button type="button" class="secondary photo-trigger" id="btnTogglePhotos">📷 Fotos antes / depois</button>
+        <div class="photo-panel hidden" id="photoPanel">
+          <div class="photo-grid">
+            <div class="photo-slot">
+              <h4>Antes</h4>
+              <label class="filebtn">Adicionar / tirar fotos<input type="file" id="beforePhotosInput" accept="image/*" capture="environment" multiple /></label>
+              <div class="mini-help">No celular pode abrir a câmera. No PC pode buscar arquivos existentes.</div>
+              <div class="photo-list" id="beforePhotoList"></div>
+            </div>
+            <div class="photo-slot">
+              <h4>Depois</h4>
+              <label class="filebtn">Adicionar / tirar fotos<input type="file" id="afterPhotosInput" accept="image/*" capture="environment" multiple /></label>
+              <div class="mini-help">As imagens são comprimidas automaticamente (máx 1200px, 70% qualidade).</div>
+              <div class="photo-list" id="afterPhotoList"></div>
+            </div>
+          </div>
+        </div>
+      </form>
+      <div class="footer-help">Dados salvos em IndexedDB (centenas de MB disponíveis). Sincroniza automaticamente com a nuvem quando online.</div>
+    </section>
+
+    <section>
+      <div id="tab-dashboard">
+        <div class="kpis" id="kpis"></div>
+
+        <div class="panel insights">
+          <h2>Situação atual — leitura executiva</h2>
+          <ul id="insightsList"></ul>
+          <div class="meta" id="dataMeta"></div>
+        </div>
+
+        <div class="charts">
+        <div class="card">
+          <h3>Velocímetros executivos</h3>
+          <div class="gauges-grid">
+            <div class="gauge-shell">
+              <div class="gauge-box"><canvas id="gaugeAderencia"></canvas></div>
+              <div class="gauge-txt" id="gaugeAderenciaTxt">0%</div>
+              <div class="gauge-sub">Aderência global</div>
+            </div>
+            <div class="gauge-shell">
+              <div class="gauge-box"><canvas id="gaugePontualidade"></canvas></div>
+              <div class="gauge-txt" id="gaugePontualidadeTxt">0%</div>
+              <div class="gauge-sub">Pontualidade</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Curva de aderência — planejado acumulado × realizado acumulado</h3>
+          <div class="chart-box"><canvas id="chartCurva"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>Status consolidado (quantidades)</h3>
+          <div class="chart-box"><canvas id="chartStatus"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>Distribuição de atividades por estrutura</h3>
+          <div class="chart-box"><canvas id="chartEstrutura"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>Backlog crítico por tipo</h3>
+          <div class="chart-box"><canvas id="chartTipo"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>Pareto de desvios por responsável</h3>
+          <div class="chart-box"><canvas id="chartParetoResponsavel"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>Curva S — acumulado planejado × realizado (por término planejado)</h3>
+          <div class="chart-box"><canvas id="chartSCurve"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>Aderência por estrutura</h3>
+          <div class="chart-box"><canvas id="chartStructAdherence"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>Status — visão proporcional</h3>
+          <div class="chart-box"><canvas id="chartDonut"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>Média % concluído × % planejado</h3>
+          <div class="chart-box"><canvas id="chartAvg"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>Pareto — causas de atraso declaradas</h3>
+          <div class="chart-box"><canvas id="chartParetoCausa"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>Linha do tempo do plano (estilo Project)</h3>
+          <div class="chart-box tall"><canvas id="chartGantt"></canvas></div>
+        </div>
+      </div>
+
+        </div>
+      </div>
+
+      <div id="tab-activities" class="hidden-tab">
+        <div class="panel" style="margin-top:0">
+          <div class="activities-header">
+            <h2>Lista de atividades</h2>
+            <div class="tab-note">Mesma tabela original, agora em um espaço dedicado para leitura operacional.</div>
+          </div>
+          <div class="selection-toolbar">
+            <span class="selection-chip">Selecionadas para gráficos / relatórios: <strong id="selectionCount">0</strong></span>
+            <div class="toolbar-right">
+              <button type="button" id="btnSelectVisible">Selecionar visíveis</button>
+              <button type="button" id="btnClearSelection">Limpar seleção</button>
+              <button type="button" id="btnJsonSelection">JSON da seleção</button>
+              <button type="button" id="btnPdfSelection">PDF da seleção</button>
+              <button type="button" class="secondary" id="btnWhatsapp">Enviar WhatsApp</button>
+            </div>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="selectAllVisible" class="table-check" /></th>
+                  <th>Tipo</th>
+                  <th>Estrutura</th>
+                  <th>Ação</th>
+                  <th>Resp.</th>
+                  <th>%C</th>
+                  <th>%P</th>
+                  <th>Status</th>
+                  <th>Fim plan.</th>
+                  <th>Fim real</th>
+                  <th>Antes / depois</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+
+(() => {
+  // ===== CONFIGURAÇÕES =====
+  const DB_NAME = 'naza_audit_db';
+  const DB_VERSION = 1;
+  const DEFAULT_SUPABASE_URL = null;
+  const DEFAULT_SUPABASE_ANON = null;
+  const TABLE_NAME = 'naza_activities';
+
+  // ===== VARIÁVEIS GLOBAIS =====
+  let db = null; // Dexie/IndexedDB
+  let sbClient = null;
+  let charts = {};
+  let activities = [];
+  let editingId = null;
+  let currentPhotos = { before: [], after: [] };
+  let isOnline = navigator.onLine;
+  let showHidden = false;
+  let syncInProgress = false;
+
+  // ===== UTILITÁRIOS =====
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+  const uid = () => (globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+  const toNum = (v) => (v === '' || v == null || Number.isNaN(Number(v))) ? null : Number(v);
+  const pctText = (v) => isFinite(v) ? (Math.round(v * 1000) / 10).toFixed(1).replace('.', ',') + '%' : '0,0%';
+  const mean = (arr) => { const a = arr.filter(v => typeof v === 'number' && !Number.isNaN(v)); return a.length ? a.reduce((s,v)=>s+v,0)/a.length : 0; };
+  const uniq = (arr) => [...new Set(arr.filter(Boolean).map(v => String(v).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const norm = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+  const parseDate = (v) => {
+    if (!v) return null;
+    if (v instanceof Date && !isNaN(v)) return new Date(v.getFullYear(), v.getMonth(), v.getDate(), 12);
+    const s = String(v).trim();
+    if (!s) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d,12); }
+    const d = new Date(s);
+    return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+  };
+  const formatDate = (v) => { const d = parseDate(v); return d ? d.toLocaleDateString('pt-BR') : '—'; };
+  const daysBetween = (a,b) => Math.round((b-a)/(24*3600*1000));
+
+  // ===== INICIALIZAÇÃO DO INDEXEDDB COM DEXIE =====
+  async function initIndexedDB() {
+    try {
+      db = new Dexie(DB_NAME);
+      db.version(DB_VERSION).stores({
+        activities: '++id, tipo, estrutura, responsavel, status, updatedAt',
+        syncQueue: '++id, action, data, timestamp'
+      });
+      await db.open();
+      console.log('IndexedDB aberto com sucesso');
+      updateSyncStatus('⚡ IndexedDB pronto', 'online');
+    } catch (err) {
+      console.error('Erro ao abrir IndexedDB:', err);
+      updateSyncStatus('❌ Erro IndexedDB', 'offline');
+      // Fallback para memória
+      db = null;
+    }
+  }
+
+  // ===== CARREGAR ATIVIDADES DO INDEXEDDB =====
+  async function loadActivitiesFromDB() {
+    try {
+      if (!db) {
+        // Fallback: tentar localStorage ou dados padrão
+        const raw = localStorage.getItem('naza_backup');
+        if (raw) {
+          activities = JSON.parse(raw).map(normalizeActivity);
+        } else {
+          activities = getDefaultData().map(normalizeActivity);
+        }
+        return;
+      }
+
+      const data = await db.activities.toArray();
+      if (data && data.length > 0) {
+        activities = data.map(normalizeActivity);
+        console.log(`Carregadas ${activities.length} atividades do IndexedDB`);
+      } else {
+        // Primeira vez: carregar dados padrão
+        activities = getDefaultData().map(normalizeActivity);
+        await saveActivitiesToDB();
+      }
+    } catch (err) {
+      console.error('Erro ao carregar do IndexedDB:', err);
+      activities = getDefaultData().map(normalizeActivity);
+    }
+  }
+
+  // ===== SALVAR ATIVIDADES NO INDEXEDDB =====
+  async function saveActivitiesToDB(skipRemote = false) {
+    try {
+      if (!db) {
+        // Fallback: salvar no localStorage como backup
+        localStorage.setItem('naza_backup', JSON.stringify(activities));
+        return;
+      }
+
+      await db.activities.clear();
+      const toSave = activities.map(a => ({...a, updatedAt: new Date().toISOString()}));
+      await db.activities.bulkAdd(toSave);
+
+      // Também salvar backup no localStorage para redundância
+      localStorage.setItem('naza_backup', JSON.stringify(activities));
+
+      console.log(`Salvas ${activities.length} atividades no IndexedDB`);
+      if (!skipRemote && isOnline && sbClient) { try { await syncWithCloud(); } catch(e) { console.error(e); } }
+    } catch (err) {
+      console.error('Erro ao salvar no IndexedDB:', err);
+      // Fallback
+      localStorage.setItem('naza_backup', JSON.stringify(activities));
+    }
+  }
+
+  // ===== DADOS PADRÃO (SEM RESTAURAÇÃO AUTOMÁTICA) =====
+  function getDefaultData() {
+    return [
+      {
+        "id": "seed-1",
+        "tipo": "INFRA",
+        "estrutura": "CAVA GERMANO",
+        "local": "Acesso da Serra das Araras",
+        "acao": "Correção de erosões no acesso Serra das Araras",
+        "responsavel": "Técnico de operação",
+        "status": "Concluída",
+        "iniPlan": "2026-03-05",
+        "fimPlan": "2026-03-08",
+        "iniReal": "2026-03-05",
+        "fimReprog": "2026-03-14",
+        "fimReal": "2026-03-15",
+        "qProg": 1,
+        "qReal": 1,
+        "pctConc": 100,
+        "pctPlan": 100,
+        "farol": "n",
+        "causaAtraso": "",
+        "obs": "",
+        "hidden": false
+      },
+      {
+        "id": "seed-2",
+        "tipo": "INFRA",
+        "estrutura": "CAVA GERMANO",
+        "local": "Direcionamento da drenagem",
+        "acao": "Direcionamento da drenagem e realizar revestimento com blocos",
+        "responsavel": "Técnico de operação",
+        "status": "Em andamento",
+        "iniPlan": "2026-03-05",
+        "fimPlan": "2026-03-08",
+        "iniReal": "2026-03-05",
+        "fimReprog": "",
+        "fimReal": "",
+        "qProg": 1,
+        "qReal": 0.5,
+        "pctConc": 50.0,
+        "pctPlan": 100,
+        "farol": "n",
+        "causaAtraso": "",
+        "obs": "",
+        "hidden": false
+      }
+    ];
+  }
+
+  // ===== NORMALIZAR ATIVIDADE =====
+  function normalizeActivity(a = {}) {
+    return {
+      id: a.id || uid(),
+      tipo: a.tipo || '',
+      estrutura: a.estrutura || '',
+      local: a.local || '',
+      acao: a.acao || '',
+      responsavel: a.responsavel || '',
+      status: a.status || 'Não iniciada',
+      iniPlan: a.iniPlan || '',
+      fimPlan: a.fimPlan || '',
+      iniReal: a.iniReal || '',
+      fimReprog: a.fimReprog || '',
+      fimReal: a.fimReal || '',
+      qProg: a.qProg || null,
+      qReal: a.qReal || null,
+      pctConc: a.pctConc || null,
+      pctPlan: a.pctPlan || null,
+      farol: a.farol || '',
+      causaAtraso: a.causaAtraso || '',
+      obs: a.obs || '',
+      selected: !!a.selected,
+      hidden: !!a.hidden,
+      photosBefore: Array.isArray(a.photosBefore) ? a.photosBefore : [],
+      photosAfter: Array.isArray(a.photosAfter) ? a.photosAfter : [],
+      updatedAt: a.updatedAt || new Date().toISOString()
+    };
+  }
+
+  // ===== COMPRESSÃO DE IMAGENS =====
+  async function compressImage(file, maxWidth = 1200, maxHeight = 1200, quality = 0.7) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          // Calcular novas dimensões mantendo aspect ratio
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+          } else {
+            if (height > maxHeight) {
+              width = Math.round((width * maxHeight) / height);
+              height = maxHeight;
+            }
+          }
+
+          // Criar canvas e desenhar imagem redimensionada
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          // Converter para JPEG com qualidade reduzida
+          canvas.toBlob(
+            (blob) => {
+              if (blob) {
+                const reader2 = new FileReader();
+                reader2.onload = () => resolve(reader2.result);
+                reader2.readAsDataURL(blob);
+              } else {
+                reject(new Error('Falha na compressão'));
+              }
+            },
+            'image/jpeg',
+            quality
+          );
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ===== ATUALIZAR STATUS DE SINCRONIZAÇÃO =====
+  function updateSyncStatus(text, status) {
+    const el = $('syncStatus');
+    if (el) {
+      el.textContent = text;
+      el.className = status === 'offline' ? 'sync-status offline' : 
+                     status === 'syncing' ? 'sync-status syncing' : 'sync-status';
+    }
+
+    const badge = $('sbStatus');
+    if (badge) {
+      if (!sbClient) {
+        badge.textContent = 'Faça login para sincronizar com MySQL';
+        badge.className = 'cloud-badge offline';
+      } else {
+        badge.textContent = isOnline ? 'Online - Pronto para sincronizar' : 'Offline - Dados locais';
+        badge.className = isOnline ? 'cloud-badge' : 'cloud-badge offline';
+      }
+    }
+  }
+
+  // ===== DETECÇÃO ONLINE/OFFLINE =====
+  function setupNetworkListeners() {
+    window.addEventListener('online', () => {
+      isOnline = true;
+      updateSyncStatus('🌐 Online - Sincronizando...', 'syncing');
+      syncWithCloud();
+    });
+
+    window.addEventListener('offline', () => {
+      isOnline = false;
+      updateSyncStatus('📴 Offline - Modo local', 'offline');
+    });
+  }
+
+  // ===== SINCRONIZAR COM A NUVEM =====
+  async function syncWithCloud() {
+    if (!isOnline || !sbClient || syncInProgress) return;
+    syncInProgress = true;
+    updateSyncStatus('☁️ Sincronizando...', 'syncing');
+    try {
+      await phpApi('api/data_push.php', {
+        method:'POST',
+        body: JSON.stringify({ activities, auto: true })
+      });
+      updateSyncStatus('✅ Sincronizado', 'online');
+    } catch (err) {
+      console.error('Erro na sincronização:', err);
+      updateSyncStatus('❌ Erro ao sincronizar', 'offline');
+    } finally {
+      syncInProgress = false;
+    }
+  }
+
+  // ===== RESTO DAS FUNÇÕES (cálculos, filtros, gráficos) =====
+  function calcPercentByQty(qProg, qReal) {
+    const prog = toNum(qProg);
+    const real = toNum(qReal);
+    if (prog == null || real == null || prog <= 0) return null;
+    return Math.max(0, Math.min(100, +(real / prog * 100).toFixed(2)));
+  }
+
+  function getVisibleFilteredActivities() {
+    const busca = norm($('q').value);
+    const estrutura = $('fEstrutura').value;
+    const tipo = $('fTipo').value;
+    const resp = $('fResponsavel').value;
+    const status = $('fStatus').value;
+    const dataIni = parseDate($('fDataIni').value);
+    const dataLimite = parseDate($('fDataLimite').value);
+
+    return activities.filter(a => {
+      // Filtro de ocultas
+      if (!showHidden && a.hidden) return false;
+
+      const okBusca = !busca || norm([a.tipo,a.estrutura,a.local,a.acao,a.responsavel,a.status,a.obs].join(' ')).includes(busca);
+      const okEstr = !estrutura || a.estrutura === estrutura;
+      const okTipo = !tipo || a.tipo === tipo;
+      const okResp = !resp || a.responsavel === resp;
+      const okStatus = !status || a.status === status;
+      const iniPlan = parseDate(a.iniPlan);
+      const fimPlan = parseDate(a.fimReprog || a.fimPlan);
+      const okIni = !dataIni || !iniPlan || iniPlan >= dataIni;
+      const okFim = !dataLimite || !fimPlan || fimPlan <= dataLimite;
+      return okBusca && okEstr && okTipo && okResp && okStatus && okIni && okFim;
+    });
+  }
+
+  function getSelectedVisibleActivities(visible = getVisibleFilteredActivities()) {
+    return visible.filter(a => a.selected);
+  }
+
+  function getDashboardActivities() {
+    const visible = getVisibleFilteredActivities();
+    const selected = getSelectedVisibleActivities(visible);
+    return selected.length ? selected : visible;
+  }
+
+  function syncAutoPercent() {
+    const f = $('f');
+    const auto = calcPercentByQty(f.qProg.value, f.qReal.value);
+    if (auto != null) f.pctConc.value = String(auto).replace(/\.0+$/,'').replace(/(\.\d*[1-9])0+$/,'$1');
+  }
+
+  // ===== RENDERIZAÇÃO DE FOTOS =====
+  function renderPhotoList(kind) {
+    const holder = $(kind === 'before' ? 'beforePhotoList' : 'afterPhotoList');
+    const arr = currentPhotos[kind];
+    holder.innerHTML = arr.length ? arr.map((src, idx) => `
+      <div class="photo-thumb">
+        <img src="${esc(src)}" alt="Foto ${kind} ${idx+1}" />
+        <button type="button" class="danger" data-remove-photo="${kind}:${idx}">×</button>
+      </div>`).join('') : `<div class="photo-empty">Nenhuma foto ${kind === 'before' ? 'antes' : 'depois'}.</div>`;
+    holder.querySelectorAll('[data-remove-photo]').forEach(btn => {
+      btn.onclick = () => {
+        const [photoKind, index] = btn.dataset.removePhoto.split(':');
+        currentPhotos[photoKind].splice(Number(index), 1);
+        renderPhotoList(photoKind);
+      };
+    });
+  }
+
+  function renderAllPhotoLists() {
+    renderPhotoList('before');
+    renderPhotoList('after');
+  }
+
+  function photoPairHtml(a) {
+    const before = Array.isArray(a.photosBefore) ? a.photosBefore : [];
+    const after = Array.isArray(a.photosAfter) ? a.photosAfter : [];
+    const hasBefore = before[0];
+    const hasAfter = after[0];
+    if (!hasBefore && !hasAfter) return '<div class="photo-empty">Sem fotos</div>';
+    return `<div class="photos-pair ${(!hasBefore || !hasAfter) ? 'single' : ''}">
+      <div class="photo-card-mini">
+        <span>Antes${before.length > 1 ? ` (+${before.length-1})` : ''}</span>
+        ${hasBefore ? `<img src="${esc(hasBefore)}" alt="Antes" />` : `<div class="photo-empty">Sem antes</div>`}
+      </div>
+      <div class="photo-card-mini">
+        <span>Depois${after.length > 1 ? ` (+${after.length-1})` : ''}</span>
+        ${hasAfter ? `<img src="${esc(hasAfter)}" alt="Depois" />` : `<div class="photo-empty">Sem depois</div>`}
+      </div>
+    </div>`;
+  }
+
+  // ===== ADICIONAR FOTOS COM COMPRESSÃO =====
+  async function appendPhotoFiles(kind, fileList) {
+    const files = [...(fileList || [])].filter(f => /^image\//.test(f.type || ''));
+    updateSyncStatus('🗜️ Comprimindo fotos...', 'syncing');
+
+    for (const file of files) {
+      try {
+        const compressed = await compressImage(file, 1200, 1200, 0.7);
+        currentPhotos[kind].push(compressed);
+      } catch (err) {
+        console.error('Erro ao comprimir imagem:', err);
+        // Fallback: tentar sem compressão
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          currentPhotos[kind].push(e.target.result);
+          renderPhotoList(kind);
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+    renderPhotoList(kind);
+    updateSyncStatus(isOnline ? '🌐 Online' : '📴 Offline', isOnline ? 'online' : 'offline');
+  }
+
+  // ===== CÁLCULOS E MÉTRICAS =====
+  function calcPlannedProgress(a) {
+    const explicit = toNum(a.pctPlan);
+    if (explicit != null) return Math.max(0, Math.min(1, explicit / 100));
+    const ini = parseDate(a.iniPlan);
+    const fim = parseDate(a.fimReprog || a.fimPlan);
+    const today = new Date(); today.setHours(12,0,0,0);
+    if (!ini && !fim) return 0;
+    if (!ini && fim) return today >= fim ? 1 : 0;
+    if (ini && !fim) return today >= ini ? 1 : 0;
+    if (today <= ini) return 0;
+    if (today >= fim) return 1;
+    const total = Math.max(1, daysBetween(ini, fim));
+    const done = Math.max(0, daysBetween(ini, today));
+    return Math.max(0, Math.min(1, done / total));
+  }
+
+  function classifyLate(a) {
+    if (String(a.status || '').trim() === 'Atrasada') return true;
+    if (String(a.status || '').trim() === 'Concluída') return false;
+    const lim = parseDate(a.fimReprog || a.fimPlan);
+    const today = new Date(); today.setHours(12,0,0,0);
+    const conc = toNum(a.pctConc);
+    return !!(lim && today > lim && (conc == null || conc < 100));
+  }
+
+  function computeMetrics(data) {
+    const total = data.length;
+    const avgPlan = mean(data.map(a => calcPlannedProgress(a)));
+    const avgReal = mean(data.map(a => {
+      const v = toNum(a.pctConc);
+      return v == null ? 0 : Math.max(0, Math.min(1, v/100));
+    }));
+    const adherence = avgPlan > 0 ? Math.min(1.5, avgReal / avgPlan) : 0;
+    const done = data.filter(a => a.status === 'Concluída');
+    const onTime = done.length ? done.filter(a => {
+      const fr = parseDate(a.fimReal);
+      const lp = parseDate(a.fimReprog || a.fimPlan || a.fimReal);
+      return fr && lp && fr <= lp;
+    }).length / done.length : 0;
+    return {
+      total,
+      avgPlan,
+      avgReal,
+      adherence,
+      onTime,
+      delayed: data.filter(a => classifyLate(a)).length,
+      reprogramadas: data.filter(a => a.status === 'Reprogramada').length,
+      andamento: data.filter(a => a.status === 'Em andamento').length,
+      naoIniciadas: data.filter(a => a.status === 'Não iniciada').length,
+      concluidas: done.length
+    };
+  }
+
+  function groupCount(data, keyFn) {
+    const m = new Map();
+    data.forEach(a => {
+      const k = keyFn(a) || 'Não informado';
+      m.set(k, (m.get(k) || 0) + 1);
+    });
+    return m;
+  }
+
+  function topEntries(map, limit=10) { return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0, limit); }
+
+  // ===== RENDERIZAÇÃO =====
+  function populateFilters() {
+    const setOpts = (id, vals, label) => {
+      const sel = $(id);
+      const current = sel.value;
+      sel.innerHTML = `<option value="">${label}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      if ([...sel.options].some(o => o.value === current)) sel.value = current;
+    };
+    setOpts('fEstrutura', uniq(activities.map(a => a.estrutura)), 'Todas');
+    setOpts('fTipo', uniq(activities.map(a => a.tipo)), 'Todos');
+    setOpts('fResponsavel', uniq(activities.map(a => a.responsavel)), 'Todos');
+    setOpts('fStatus', uniq(activities.map(a => a.status)), 'Todos');
+  }
+
+  function renderKpis(metrics) {
+    $('kpis').innerHTML = [
+      ['Aderência global', pctText(metrics.adherence)],
+      ['Planejado médio', pctText(metrics.avgPlan)],
+      ['Realizado médio', pctText(metrics.avgReal)],
+      ['Pontualidade', pctText(metrics.onTime)],
+      ['Atividades', metrics.total],
+      ['Atrasadas', metrics.delayed],
+      ['Reprogramadas', metrics.reprogramadas],
+      ['Concluídas', metrics.concluidas]
+    ].map(([k,v]) => `<div class="kpi"><span class="label">${k}</span><b class="value">${v}</b></div>`).join('');
+  }
+
+  function renderInsights(data, metrics) {
+    const insights = [];
+    if (!data.length) insights.push('Nenhuma atividade na carteira filtrada.');
+    else {
+      if (metrics.adherence < 0.8) insights.push(`A aderência está em ${pctText(metrics.adherence)}, abaixo do nível de conforto. Prioridade: atacar atrasos e reprogramações.`);
+      else if (metrics.adherence < 0.95) insights.push(`A aderência está em ${pctText(metrics.adherence)}. O plano está perto do controle, mas ainda cabe recuperação.`);
+      else insights.push(`A aderência está forte em ${pctText(metrics.adherence)}. O foco passa a ser sustentar a pontualidade.`);
+      if (metrics.delayed > 0) insights.push(`Existem ${metrics.delayed} atividades atrasadas ou vencidas pela regra de prazo.`);
+      if (metrics.reprogramadas > 0) insights.push(`${metrics.reprogramadas} atividades reprogramadas exigem causa-raiz e correção de carteira.`);
+      const critResp = topEntries(groupCount(data.filter(a => ['Atrasada','Reprogramada'].includes(a.status) || classifyLate(a)), a => a.responsavel), 1)[0];
+      if (critResp) insights.push(`Maior concentração de desvio: ${critResp[0]} com ${critResp[1]} ocorrências críticas.`);
+      const critEstr = topEntries(groupCount(data.filter(a => ['Atrasada','Reprogramada','Em andamento'].includes(a.status) || classifyLate(a)), a => a.estrutura), 1)[0];
+      if (critEstr) insights.push(`Estrutura mais pressionada: ${critEstr[0]}.`);
+      if (metrics.onTime < 0.75) insights.push(`A pontualidade está em ${pctText(metrics.onTime)}. Prazo acordado ainda não está sustentado.`);
+      else insights.push(`A pontualidade está em ${pctText(metrics.onTime)}.`);
+    }
+    $('insightsList').innerHTML = insights.slice(0,6).map(i => `<li>${esc(i)}</li>`).join('');
+
+    const visible = getVisibleFilteredActivities();
+    const selectedVisible = getSelectedVisibleActivities(visible).length;
+    $('selectionCount').textContent = String(activities.filter(a => a.selected).length);
+    $('dataMeta').textContent = `${visible.length} atividades filtradas · ${selectedVisible} selecionadas · ${activities.length} total · ${activities.filter(a => a.hidden).length} ocultas`;
+
+    // Atualizar info de ocultas
+    const hiddenCount = activities.filter(a => a.hidden).length;
+    $('hiddenCount').textContent = hiddenCount;
+    $('hiddenInfo').classList.toggle('visible', hiddenCount > 0 && !showHidden);
+  }
+
+  function renderTable(data) {
+    const order = {'Atrasada':1,'Reprogramada':2,'Em andamento':3,'Não iniciada':4,'Concluída':5};
+    $('tbody').innerHTML = data.slice().sort((a,b) => (order[a.status] || 99) - (order[b.status] || 99)).map(a => {
+      const cls = 's-' + (a.status || 'Não iniciada').replace(/\s+/g, '-');
+      const rowClass = a.hidden ? 'hidden-row' : '';
+      return `<tr class="${rowClass}">
+        <td><input type="checkbox" class="table-check" data-select="${a.id}" ${a.selected ? 'checked' : ''}></td>
+        <td>${esc(a.tipo)}</td>
+        <td>${esc(a.estrutura)}</td>
+        <td>${esc(a.acao)}</td>
+        <td>${esc(a.responsavel)}</td>
+        <td>${toNum(a.pctConc) == null ? '—' : esc(String(a.pctConc)) + '%'}</td>
+        <td>${toNum(a.pctPlan) == null ? 'auto' : esc(String(a.pctPlan)) + '%'}</td>
+        <td><span class="status-pill ${cls}">${esc(a.status || 'Não iniciada')}</span></td>
+        <td>${formatDate(a.fimReprog || a.fimPlan)}</td>
+        <td>${formatDate(a.fimReal)}</td>
+        <td>${photoPairHtml(a)}</td>
+        <td class="row-actions">
+          <button data-edit="${a.id}">Editar</button>
+          <button data-hide="${a.id}" class="secondary">${a.hidden ? 'Mostrar' : 'Ocultar'}</button>
+          <button data-del="${a.id}" class="danger">Excluir</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    $('tbody').querySelectorAll('[data-edit]').forEach(btn => btn.onclick = () => editActivity(btn.dataset.edit));
+    $('tbody').querySelectorAll('[data-del]').forEach(btn => btn.onclick = () => deleteActivity(btn.dataset.del));
+    $('tbody').querySelectorAll('[data-hide]').forEach(btn => btn.onclick = () => toggleHideActivity(btn.dataset.hide));
+    $('tbody').querySelectorAll('[data-select]').forEach(box => box.onchange = () => {
+      const item = activities.find(a => a.id === box.dataset.select);
+      if (!item) return;
+      item.selected = box.checked;
+      saveActivitiesToDB();
+      render();
+    });
+    const visibleIds = new Set(data.map(a => a.id));
+    const visibleSelected = data.length && data.every(a => a.selected);
+    $('selectAllVisible').checked = !!(data.length && visibleSelected);
+    $('selectAllVisible').indeterminate = !visibleSelected && data.some(a => a.selected);
+  }
+
+  // ===== AÇÕES DE ATIVIDADES =====
+  async function deleteActivity(id) {
+    if (!confirm('Excluir esta atividade permanentemente?')) return;
+    activities = activities.filter(a => a.id !== id);
+    await saveActivitiesToDB();
+    render();
+    // Tentar sincronizar se online
+    if (isOnline) syncWithCloud();
+  }
+
+  async function toggleHideActivity(id) {
+    const a = activities.find(x => x.id === id);
+    if (!a) return;
+    a.hidden = !a.hidden;
+    await saveActivitiesToDB();
+    render();
+  }
+
+  function editActivity(id) {
+    const a = activities.find(x => x.id === id);
+    if (!a) return;
+    editingId = id;
+    fillForm(a);
+    setActiveTab('dashboard');
+    window.scrollTo({ top: 0, behavior:'smooth' });
+  }
+
+  function fillForm(a) {
+    const f = $('f');
+    Object.entries(a).forEach(([k,v]) => { if (f.elements[k]) f.elements[k].value = v == null ? '' : v; });
+    currentPhotos = { before: [...(a.photosBefore || [])], after: [...(a.photosAfter || [])] };
+    renderAllPhotoLists();
+    $('photoPanel').classList.toggle('hidden', !(currentPhotos.before.length || currentPhotos.after.length));
+    $('formTitle').textContent = 'Editando atividade';
+  }
+
+  function clearForm() {
+    $('f').reset();
+    editingId = null;
+    currentPhotos = { before: [], after: [] };
+    renderAllPhotoLists();
+    $('photoPanel').classList.add('hidden');
+    $('formTitle').textContent = 'Cadastro de atividade';
+  }
+
+  function collectForm() {
+    const f = $('f');
+    return {
+      id: editingId || uid(),
+      tipo: f.tipo.value.trim(),
+      estrutura: f.estrutura.value.trim(),
+      local: f.local.value.trim(),
+      acao: f.acao.value.trim(),
+      responsavel: f.responsavel.value.trim(),
+      status: f.status.value,
+      iniPlan: f.iniPlan.value,
+      fimPlan: f.fimPlan.value,
+      iniReal: f.iniReal.value,
+      fimReprog: f.fimReprog.value,
+      fimReal: f.fimReal.value,
+      qProg: f.qProg.value,
+      qReal: f.qReal.value,
+      pctConc: f.pctConc.value,
+      pctPlan: f.pctPlan.value,
+      farol: f.farol.value.trim(),
+      causaAtraso: f.causaAtraso.value,
+      obs: f.obs.value.trim(),
+      selected: !!(editingId ? (activities.find(a => a.id === editingId)?.selected) : false),
+      hidden: !!(editingId ? (activities.find(a => a.id === editingId)?.hidden) : false),
+      photosBefore: [...currentPhotos.before],
+      photosAfter: [...currentPhotos.after]
+    };
+  }
+
+  // ===== GRÁFICOS =====
+  function destroyCharts() { Object.values(charts).forEach(c => c && c.destroy && c.destroy()); charts = {}; }
+
+  function basePlugins() {
+    return {
+      legend: { labels: { color:'#64748b', usePointStyle:true, boxWidth:10 } },
+      tooltip: { backgroundColor:'rgba(15,23,42,.96)', borderColor:'rgba(255,255,255,.1)', borderWidth:1, titleColor:'#fff', bodyColor:'#e2e8f0' }
+    };
+  }
+
+  function axisStyle() { return { ticks: { color:'#64748b' }, grid: { color:'#edf2f7' } }; }
+
+  function makeGauge(canvasId, value) {
+    const v = Math.max(0, Math.min(1, value));
+    return new Chart($(canvasId), {
+      type:'doughnut',
+      data: { datasets:[{ data:[v, 1-v], backgroundColor:['#1e4a6e', '#d8e1eb'], borderWidth:0, cutout:'74%' }] },
+      options: {
+        rotation:-90,
+        circumference:180,
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins: { legend: { display:false }, tooltip: { enabled:false } }
+      },
+      plugins: [{
+        id: 'gaugeCenterValue',
+        afterDraw(chart) {
+          const {ctx, chartArea} = chart;
+          if (!chartArea) return;
+          const pct = (v * 100).toFixed(1).replace('.', ',') + '%';
+          const cx = (chartArea.left + chartArea.right) / 2;
+          const cy = chartArea.top + (chartArea.bottom - chartArea.top) * 0.72;
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#214f39';
+          ctx.font = '600 18px Inter, Segoe UI, Arial, sans-serif';
+          ctx.fillText(pct, cx, cy);
+          ctx.restore();
+        }
+      }]
+    });
+  }
+
+  function buildTimelineSeries(data) {
+    const points = new Map();
+    data.forEach(a => {
+      const pDate = parseDate(a.fimReprog || a.fimPlan);
+      if (pDate) {
+        const k = pDate.toISOString().slice(0,10);
+        if (!points.has(k)) points.set(k, { plan:0, real:0 });
+        points.get(k).plan += toNum(a.qProg) ?? 1;
+      }
+      const rDate = parseDate(a.fimReal);
+      if (rDate) {
+        const k = rDate.toISOString().slice(0,10);
+        if (!points.has(k)) points.set(k, { plan:0, real:0 });
+        points.get(k).real += toNum(a.qReal) ?? toNum(a.qProg) ?? 1;
+      }
+    });
+    const labels = [...points.keys()].sort();
+    let ap = 0, ar = 0;
+    return {
+      labels: labels.map(d => parseDate(d).toLocaleDateString('pt-BR')),
+      planned: labels.map(k => ap += points.get(k).plan),
+      realized: labels.map(k => ar += points.get(k).real)
+    };
+  }
+
+  function buildSCurve(data) {
+    const rows = data.filter(a => parseDate(a.fimPlan)).sort((a,b)=>parseDate(a.fimPlan)-parseDate(b.fimPlan));
+    const weights = rows.map(a => {
+      const pp = toNum(a.pctPlan);
+      return pp != null && pp > 0 ? pp/100 : 1;
+    });
+    const totalW = weights.reduce((s,v)=>s+v,0) || 1;
+    let accW = 0, accR = 0;
+    const labels = [], planned = [], realized = [];
+    rows.forEach((a, i) => {
+      const real = toNum(a.pctConc);
+      accW += weights[i];
+      accR += (real != null ? real/100 : 0) * weights[i];
+      planned.push((accW / totalW) * 100);
+      realized.push((accR / totalW) * 100);
+      labels.push(parseDate(a.fimPlan).toLocaleDateString('pt-BR', {day:'2-digit', month:'short'}));
+    });
+    return { labels, planned, realized };
+  }
+
+  function smartLabel(text, maxLen = 34) {
+    const raw = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!raw) return 'Atividade';
+    if (raw.length <= maxLen) return raw;
+    const normalized = raw
+      .replace(/(corre[cç][aã]o|regulariza[cç][aã]o|realizar|realiza[cç][aã]o|execu[cç][aã]o|servi[cç]o|atividade|para|com|das|dos|de|da|do|e|ou|no|na|em)/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const candidate = normalized || raw;
+    if (candidate.length <= maxLen) return candidate;
+    const words = candidate.split(' ');
+    let result = '';
+    for (const word of words) {
+      const next = result ? result + ' ' + word : word;
+      if (next.length > maxLen - 1) break;
+      result = next;
+    }
+    return (result || candidate.slice(0, maxLen - 1)).trim() + '…';
+  }
+
+  function buildGantt(data) {
+    const rows = data.filter(a => parseDate(a.iniPlan) || parseDate(a.fimPlan)).sort((a,b)=> {
+      const da = parseDate(a.iniPlan) || parseDate(a.fimPlan) || new Date();
+      const db = parseDate(b.iniPlan) || parseDate(b.fimPlan) || new Date();
+      return da - db;
+    }).slice(0, 16);
+    const base = rows.reduce((min, a) => {
+      const d = parseDate(a.iniPlan) || parseDate(a.fimPlan);
+      return (!min || (d && d < min)) ? d : min;
+    }, null) || new Date();
+    return {
+      labels: rows.map(a => smartLabel(a.acao || a.local || a.tipo, 34)),
+      fullLabels: rows.map(a => String(a.acao || a.local || a.tipo || 'Atividade').trim()),
+      data: rows.map(a => {
+        const ini = parseDate(a.iniPlan) || parseDate(a.fimPlan) || base;
+        const fim = parseDate(a.fimReprog || a.fimPlan || a.fimReal) || ini;
+        return [Math.max(0, daysBetween(base, ini)), Math.max(1, daysBetween(ini, fim) || 1)];
+      })
+    };
+  }
+
+  function renderCharts(data, metrics) {
+    destroyCharts();
+    $('gaugeAderenciaTxt').textContent = pctText(metrics.adherence);
+    $('gaugePontualidadeTxt').textContent = pctText(metrics.onTime);
+    charts.gaugeA = makeGauge('gaugeAderencia', metrics.adherence);
+    charts.gaugeP = makeGauge('gaugePontualidade', metrics.onTime);
+
+    const timeline = buildTimelineSeries(data);
+    charts.curva = new Chart($('chartCurva'), {
+      type:'line',
+      data: { labels: timeline.labels, datasets:[
+        { label:'Planejado acumulado', data: timeline.planned, borderColor:'#1e4a6e', backgroundColor:'rgba(30,74,110,.12)', tension:.25, borderWidth:3 },
+        { label:'Realizado acumulado', data: timeline.realized, borderColor:'#10b981', backgroundColor:'rgba(16,185,129,.12)', tension:.25, borderWidth:3 }
+      ]},
+      options: { responsive:true, maintainAspectRatio:false, plugins:basePlugins(), scales: { x:axisStyle(), y:axisStyle() } }
+    });
+
+    const statusMap = groupCount(data, a => a.status || 'Não iniciada');
+    const stLabels = ['Concluída','Em andamento','Atrasada','Reprogramada','Não iniciada'].filter(k => statusMap.get(k) != null);
+    const stColors = ['#10b981','#3b82f6','#ef4444','#f59e0b','#8b5cf6'];
+    charts.status = new Chart($('chartStatus'), {
+      type:'bar',
+      data: { labels: stLabels, datasets:[{ label:'Quantidade', data: stLabels.map(k => statusMap.get(k) || 0), backgroundColor:stColors, borderRadius:10 }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:basePlugins().tooltip }, scales: { x:axisStyle(), y:axisStyle() } }
+    });
+
+    const estr = topEntries(groupCount(data, a => a.estrutura), 10);
+    charts.estrutura = new Chart($('chartEstrutura'), {
+      type:'bar',
+      data: { labels: estr.map(x => x[0]), datasets:[{ label:'Atividades', data: estr.map(x => x[1]), backgroundColor:'#1e4a6e', borderRadius:10 }] },
+      options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:basePlugins().tooltip }, scales: { x:axisStyle(), y:{ ...axisStyle(), grid:{display:false} } } }
+    });
+
+    const tipo = topEntries(groupCount(data.filter(a => ['Atrasada','Reprogramada','Em andamento'].includes(a.status) || classifyLate(a)), a => a.tipo), 10);
+    charts.tipo = new Chart($('chartTipo'), {
+      type:'bar',
+      data: { labels: tipo.map(x => x[0]), datasets:[{ label:'Backlog crítico', data: tipo.map(x => x[1]), backgroundColor:'#ef4444', borderRadius:10 }] },
+      options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:basePlugins().tooltip }, scales: { x:axisStyle(), y:{ ...axisStyle(), grid:{display:false} } } }
+    });
+
+    const paretoResp = topEntries(groupCount(data.filter(a => ['Atrasada','Reprogramada'].includes(a.status) || classifyLate(a)), a => a.responsavel), 8);
+    let acc = 0;
+    const totalPareto = paretoResp.reduce((s, x) => s + x[1], 0) || 1;
+    const cumResp = paretoResp.map(x => (acc += x[1], +(acc / totalPareto * 100).toFixed(1)));
+    charts.paretoResp = new Chart($('chartParetoResponsavel'), {
+      data: {
+        labels: paretoResp.map(x => x[0]),
+        datasets: [
+          { type:'bar', label:'Desvios', data: paretoResp.map(x => x[1]), backgroundColor:'#f59e0b', borderRadius:10 },
+          { type:'line', label:'Acumulado %', data:cumResp, yAxisID:'y1', borderColor:'#1e4a6e', tension:.25, borderWidth:3 }
+        ]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false, plugins:basePlugins(),
+        scales: { x:axisStyle(), y:axisStyle(), y1:{ position:'right', min:0, max:100, ticks:{ color:'#64748b', callback:(v)=>v+'%' }, grid:{display:false} } }
+      }
+    });
+
+    const sCurve = buildSCurve(data);
+    charts.scurve = new Chart($('chartSCurve'), {
+      type:'line',
+      data: { labels: sCurve.labels, datasets:[
+        { label:'Planejado %', data:sCurve.planned, borderColor:'#94a3b8', backgroundColor:'rgba(148,163,184,.18)', tension:.25, borderWidth:3 },
+        { label:'Realizado %', data:sCurve.realized, borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,.14)', tension:.25, borderWidth:3 }
+      ]},
+      options: { responsive:true, maintainAspectRatio:false, plugins:basePlugins(), scales: { x:axisStyle(), y:{ ...axisStyle(), min:0, max:100 } } }
+    });
+
+    const structAdhBase = new Map();
+    data.forEach(a => {
+      const k = a.estrutura || 'Não informado';
+      if (!structAdhBase.has(k)) structAdhBase.set(k, { real:0, plan:0 });
+      structAdhBase.get(k).real += (toNum(a.pctConc) || 0)/100;
+      structAdhBase.get(k).plan += calcPlannedProgress(a);
+    });
+    const structLabels = [...structAdhBase.keys()].slice(0, 12);
+    const structVals = structLabels.map(k => {
+      const o = structAdhBase.get(k);
+      return o.plan > 0 ? Math.min(150, o.real / o.plan * 100) : 0;
+    });
+    charts.structAdh = new Chart($('chartStructAdherence'), {
+      type:'bar',
+      data: { labels: structLabels, datasets:[{ label:'Aderência %', data:structVals, backgroundColor:'#1e4a6e', borderRadius:10 }] },
+      options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:basePlugins().tooltip }, scales: { x:{ ...axisStyle(), min:0, max:150 }, y:{ ...axisStyle(), grid:{display:false} } } }
+    });
+
+    charts.donut = new Chart($('chartDonut'), {
+      type:'doughnut',
+      data: { labels: stLabels, datasets:[{ data:stLabels.map(k => statusMap.get(k) || 0), backgroundColor:stColors, borderColor:'#fff', borderWidth:2 }] },
+      options: { responsive:true, maintainAspectRatio:false, cutout:'58%', plugins:{ tooltip:basePlugins().tooltip, legend:{position:'bottom', labels:{ color:'#64748b' }} } }
+    });
+
+    const avgConc = mean(data.map(a => { const v = toNum(a.pctConc); return v == null ? null : v/100; })) * 100;
+    const avgPlan = mean(data.map(a => calcPlannedProgress(a))) * 100;
+    charts.avg = new Chart($('chartAvg'), {
+      type:'bar',
+      data: { labels:['Média % concluído', 'Média % planejado'], datasets:[{ data:[avgConc, avgPlan], backgroundColor:['#3b82f6','#cbd5e1'], borderRadius:10 }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:basePlugins().tooltip }, scales: { x:axisStyle(), y:{ ...axisStyle(), min:0, max:100 } } }
+    });
+
+    const causeMap = groupCount(data.filter(a => ['Atrasada','Reprogramada'].includes(a.status) || classifyLate(a)).filter(a => a.causaAtraso), a => a.causaAtraso);
+    const causeEntries = topEntries(causeMap, 8);
+    let accC = 0;
+    const causeTotal = causeEntries.reduce((s, x) => s + x[1], 0) || 1;
+    const causeCum = causeEntries.map(x => (accC += x[1], +(accC / causeTotal * 100).toFixed(1)));
+    charts.paretoCause = new Chart($('chartParetoCausa'), {
+      data: {
+        labels: causeEntries.map(x => x[0]),
+        datasets: [
+          { type:'bar', label:'Ocorrências', data:causeEntries.map(x => x[1]), backgroundColor:'#8b5cf6', borderRadius:10 },
+          { type:'line', label:'Acumulado %', data:causeCum, yAxisID:'y1', borderColor:'#1e4a6e', tension:.25, borderWidth:3 }
+        ]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false, plugins:basePlugins(),
+        scales: { x:axisStyle(), y:axisStyle(), y1:{ position:'right', min:0, max:100, ticks:{ color:'#64748b', callback:(v)=>v+'%' }, grid:{display:false} } }
+      }
+    });
+
+    const gantt = buildGantt(data);
+    charts.gantt = new Chart($('chartGantt'), {
+      type:'bar',
+      data: {
+        labels:gantt.labels,
+        datasets:[
+          { label:'Início', data:gantt.data.map(v => v[0]), backgroundColor:'rgba(0,0,0,0)' },
+          { label:'Duração', data:gantt.data.map(v => v[1]), backgroundColor:'#3b82f6', borderRadius:8 }
+        ]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false, indexAxis:'y',
+        layout:{ padding:{ left: 12, right: 8, top: 4, bottom: 0 } },
+        plugins:{ 
+          legend:{display:false},
+          tooltip:{
+            ...basePlugins().tooltip,
+            callbacks:{
+              title(items){
+                const i = items?.[0]?.dataIndex ?? 0;
+                return gantt.fullLabels[i] || gantt.labels[i] || '';
+              }
+            }
+          }
+        },
+        scales: {
+          x:{ ...axisStyle(), stacked:true, title:{ display:true, text:'Dias a partir do primeiro marco' } },
+          y:{ 
+            ...axisStyle(), 
+            stacked:true, 
+            grid:{display:false},
+            ticks:{ color:'#64748b', font:{ size:11, weight:'500' }, padding:6, autoSkip:false }
+          }
+        }
+      }
+    });
+  }
+
+  function render() {
+    populateFilters();
+    const dashboardData = getDashboardActivities();
+    const visibleData = getVisibleFilteredActivities();
+    const metrics = computeMetrics(dashboardData);
+    renderKpis(metrics);
+    renderInsights(dashboardData, metrics);
+    renderTable(visibleData);
+    renderCharts(dashboardData, metrics);
+  }
+
+  // ===== EVENT LISTENERS =====
+  function setupEventListeners() {
+    // Formulário
+    $('f').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const obj = collectForm();
+      if (editingId) {
+        activities = activities.map(a => a.id === editingId ? normalizeActivity(obj) : a);
+      } else {
+        activities.unshift(normalizeActivity(obj));
+      }
+      await saveActivitiesToDB();
+      clearForm();
+      render();
+      // Tentar sincronizar se online
+      if (isOnline) syncWithCloud();
+    });
+
+    $('btnCancel').onclick = clearForm;
+    $('btnNew').onclick = () => { 
+      clearForm(); 
+      setActiveTab('dashboard'); 
+      window.scrollTo({ top:0, behavior:'smooth' }); 
+      setTimeout(() => $('f').elements.tipo?.focus(), 120); 
+    };
+
+    // Exportar/Importar
+    $('btnExport').onclick = () => exportJson(activities, 'naza_plano_aderencia_integrada_completo.json');
+    $('importFile').addEventListener('change', (e) => e.target.files[0] && importJson(e.target.files[0]));
+    $('btnPdf').onclick = () => exportPdf(getReportActivities(), 'naza_audit_plano_aderencia_filtrado.pdf');
+
+    // Reset
+    $('btnReset').onclick = async () => {
+      if (!confirm('Apagar toda a base local e voltar para a base de teste?')) return;
+      activities = getDefaultData().map(normalizeActivity);
+      await saveActivitiesToDB();
+      clearForm();
+      render();
+    };
+
+    // Toggle ocultas
+    $('btnToggleHidden').onclick = () => {
+      showHidden = !showHidden;
+      $('btnToggleHidden').textContent = showHidden ? '🙈 Ocultar ocultas' : '🙈 Mostrar ocultas';
+      render();
+    };
+
+    // Filtros
+    ['q','fDataIni','fDataLimite'].forEach(id => $(id).addEventListener('input', render));
+    ['fEstrutura','fTipo','fResponsavel','fStatus'].forEach(id => $(id).addEventListener('change', render));
+
+    // Fotos
+    $('btnTogglePhotos').onclick = () => $('photoPanel').classList.toggle('hidden');
+    $('beforePhotosInput').addEventListener('change', async (e) => { 
+      await appendPhotoFiles('before', e.target.files); 
+      e.target.value = ''; 
+      $('photoPanel').classList.remove('hidden'); 
+    });
+    $('afterPhotosInput').addEventListener('change', async (e) => { 
+      await appendPhotoFiles('after', e.target.files); 
+      e.target.value = ''; 
+      $('photoPanel').classList.remove('hidden'); 
+    });
+
+    // Cálculo automático
+    ['qProg','qReal'].forEach(name => $('f').elements[name].addEventListener('input', syncAutoPercent));
+
+    // Seleção
+    $('btnJsonSelection').onclick = () => exportJson(getReportActivities(), 'naza_plano_aderencia_selecao.json');
+    $('btnPdfSelection').onclick = () => exportPdf(getReportActivities(), 'naza_audit_plano_aderencia_selecao.pdf');
+    $('btnWhatsapp').onclick = shareWhatsappReport;
+    $('btnSelectVisible').onclick = () => {
+      const visibleIds = new Set(getVisibleFilteredActivities().map(a => a.id));
+      activities = activities.map(a => visibleIds.has(a.id) ? { ...a, selected:true } : a);
+      saveActivitiesToDB();
+      render();
+    };
+    $('btnClearSelection').onclick = () => {
+      activities = activities.map(a => ({ ...a, selected:false }));
+      saveActivitiesToDB();
+      render();
+    };
+    $('selectAllVisible').onchange = () => {
+      const checked = $('selectAllVisible').checked;
+      const visibleIds = new Set(getVisibleFilteredActivities().map(a => a.id));
+      activities = activities.map(a => visibleIds.has(a.id) ? { ...a, selected:checked } : a);
+      saveActivitiesToDB();
+      render();
+    };
+
+    // Supabase
+    $('btnSbSignup').onclick = sbSignup;
+    $('btnSbLogin').onclick = sbLogin;
+    $('btnSbLogout').onclick = sbLogout;
+    $('btnSbPush').onclick = sbPush;
+    $('btnSbPull').onclick = sbPull;
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+    });
+  }
+
+  function setActiveTab(tab) {
+    const isActivities = tab === 'activities';
+    $('tab-dashboard').classList.toggle('hidden-tab', isActivities);
+    $('tab-activities').classList.toggle('hidden-tab', !isActivities);
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+  }
+
+  // ===== EXPORT/IMPORT =====
+  function getReportActivities() {
+    const selectedVisible = getSelectedVisibleActivities(getVisibleFilteredActivities());
+    return selectedVisible.length ? selectedVisible : getFilteredActivities();
+  }
+
+  function exportJson(data, fileName) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function importJson(file) {
+    const r = new FileReader();
+    r.onload = async () => {
+      try {
+        const arr = JSON.parse(r.result);
+        if (!Array.isArray(arr)) throw new Error('Arquivo inválido');
+        activities = arr.map(normalizeActivity);
+        await saveActivitiesToDB();
+        clearForm();
+        render();
+      } catch (e) {
+        alert('Não foi possível importar o JSON.');
+      }
+    };
+    r.readAsText(file, 'utf-8');
+  }
+
+  async function exportPdf(data, fileName) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
+    const metrics = computeMetrics(data);
+    doc.setFontSize(16);
+    doc.text('NAZA Audit — Plano de Ação + Aderência Integrada', 14, 14);
+    doc.setFontSize(10);
+    doc.text(`Aderência: ${pctText(metrics.adherence)} | Pontualidade: ${pctText(metrics.onTime)} | Atividades: ${metrics.total} | Atrasadas: ${metrics.delayed}`, 14, 21);
+    doc.autoTable({
+      startY: 28,
+      head: [['Tipo','Estrutura','Ação','Responsável','Status','% Concl.','% Plan.','Fim plan.','Fim real','Fotos']],
+      body: data.slice(0, 60).map(a => [
+        a.tipo, a.estrutura, a.acao, a.responsavel, a.status,
+        toNum(a.pctConc) == null ? '' : String(a.pctConc)+'%',
+        toNum(a.pctPlan) == null ? 'auto' : String(a.pctPlan)+'%',
+        formatDate(a.fimReprog || a.fimPlan), formatDate(a.fimReal),
+        `Antes: ${a.photosBefore?.length || 0} | Depois: ${a.photosAfter?.length || 0}`
+      ]),
+      styles: { fontSize:8, cellPadding:2 },
+      headStyles: { fillColor:[30,74,110] },
+      margin: { left:10, right:10 }
+    });
+    let y = doc.lastAutoTable ? doc.lastAutoTable.finalY + 8 : 36;
+    const photos = data.filter(a => (a.photosBefore?.length || 0) || (a.photosAfter?.length || 0)).slice(0, 12);
+    for (const a of photos) {
+      if (y > 150) { doc.addPage(); y = 18; }
+      doc.setFontSize(10);
+      doc.text(String(a.acao || 'Atividade').slice(0, 110), 14, y);
+      y += 4;
+      const before = a.photosBefore?.[0];
+      const after = a.photosAfter?.[0];
+      if (before) { try { doc.addImage(before, 'JPEG', 14, y, 55, 40); } catch {} }
+      if (after) { try { doc.addImage(after, 'JPEG', 78, y, 55, 40); } catch {} }
+      doc.setFontSize(8);
+      doc.text('Antes', 14, y + 44);
+      doc.text('Depois', 78, y + 44);
+      y += 50;
+    }
+    doc.save(fileName);
+  }
+
+  function buildShareText(data, metrics) {
+    const lines = [
+      '📌 RELATÓRIO OPERACIONAL DE ATIVIDADES',
+      '',
+      `✅ Atividades consideradas: ${metrics.total}`,
+      `📈 Aderência global: ${pctText(metrics.adherence)}`,
+      `⏱️ Pontualidade: ${pctText(metrics.onTime)}`,
+      `🚨 Atrasadas: ${metrics.delayed}`,
+      `🔁 Reprogramadas: ${metrics.reprogramadas}`,
+      '',
+      '🗂️ DETALHAMENTO'
+    ];
+    data.forEach((a, idx) => {
+      lines.push(
+        '',
+        `${idx+1}. ${a.acao || 'Atividade'}`,
+        `   ├ Tipo: ${a.tipo || '—'}`,
+        `   ├ Estrutura: ${a.estrutura || '—'}`,
+        `   ├ Responsável: ${a.responsavel || '—'}`,
+        `   ├ Status: ${a.status || '—'}`,
+        `   ├ % concluído: ${toNum(a.pctConc) == null ? '—' : String(a.pctConc) + '%'}`,
+        `   ├ Prazo: ${formatDate(a.fimReprog || a.fimPlan)}`,
+        `   └ Fotos: antes ${a.photosBefore?.length || 0} | depois ${a.photosAfter?.length || 0}`
+      );
+      if (a.obs) lines.push(`   📝 ${a.obs}`);
+    });
+    return lines.join('\n');
+  }
+
+  async function shareWhatsappReport() {
+    const data = getReportActivities();
+    if (!data.length) return alert('Nenhuma atividade filtrada ou selecionada para enviar.');
+    const metrics = computeMetrics(data);
+    const text = buildShareText(data, metrics);
+    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+  }
+
+  // ===== BACKEND PHP + MYSQL =====
+  async function phpApi(url, options = {}) {
+    const pathParts = window.location.pathname.split('/').filter(Boolean);
+    const firstSegment = pathParts.length ? `/${pathParts[0]}` : '';
+    const APP_BASE = firstSegment === '/naza_audit' ? `${window.location.origin}${firstSegment}` : window.location.origin;
+    const cleanUrl = String(url || '').replace(/^\/+/, '');
+    const finalUrl = /^https?:/i.test(cleanUrl)
+      ? cleanUrl
+      : `${APP_BASE}/${cleanUrl}`;
+
+    const res = await fetch(finalUrl, {
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(window.NAZA_CSRF ? {'X-CSRF-Token': window.NAZA_CSRF} : {}),
+        ...(options.headers || {})
+      },
+      ...options
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    return data;
+  }
+
+  async function initSupabase() {
+    try {
+      const me = await phpApi('api/auth_me.php', { method:'GET', headers:{} });
+      window.NAZA_CSRF = me.csrf || null;
+      if (me.logged && me.user) {
+        sbClient = { php: true, user: me.user };
+        $('sbEmail').value = me.user.email || '';
+        $('sbPass').value = '';
+        $('sbStatus').textContent = `Conectado como ${me.user.nome} (${me.user.perfil})`;
+        $('sbStatus').className = 'cloud-badge';
+      } else {
+        sbClient = null;
+        $('sbStatus').textContent = 'Faça login para sincronizar com MySQL';
+        $('sbStatus').className = 'cloud-badge offline';
+      }
+    } catch (err) {
+      console.error(err);
+      $('sbStatus').textContent = 'Backend PHP/MySQL indisponível';
+      $('sbStatus').className = 'cloud-badge offline';
+    }
+  }
+
+  async function sbSignup() {
+    const email = $('sbEmail').value.trim();
+    const password = $('sbPass').value;
+    if (!email || !password) return alert('Informe e-mail e senha.');
+    try {
+      await phpApi('api/auth_register.php', {
+        method:'POST',
+        body: JSON.stringify({ email, password, nome: email.split('@')[0], perfil: 'operador' })
+      });
+      $('sbStatus').textContent = 'Usuário criado com sucesso.';
+      $('sbStatus').className = 'cloud-badge';
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  async function sbLogin() {
+    const email = $('sbEmail').value.trim();
+    const password = $('sbPass').value;
+    if (!email || !password) return alert('Informe e-mail e senha.');
+    try {
+      const data = await phpApi('api/auth_login.php', {
+        method:'POST',
+        body: JSON.stringify({ email, password })
+      });
+      window.NAZA_CSRF = data.csrf || null;
+      sbClient = { php: true, user: data.user };
+      $('sbStatus').textContent = `Conectado como ${data.user.nome} (${data.user.perfil})`;
+      $('sbStatus').className = 'cloud-badge';
+      await sbPull();
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  async function sbLogout() {
+    try { await phpApi('api/auth_logout.php', { method:'POST' }); } catch (err) { console.error(err); }
+    sbClient = null;
+    window.NAZA_CSRF = null;
+    $('sbStatus').textContent = 'Sessão encerrada.';
+    $('sbStatus').className = 'cloud-badge offline';
+  }
+
+  async function sbPush() {
+    if (!sbClient) return alert('Faça login primeiro.');
+    updateSyncStatus('☁️ Enviando...', 'syncing');
+    try {
+      await phpApi('api/data_push.php', {
+        method:'POST',
+        body: JSON.stringify({ activities })
+      });
+      $('sbStatus').textContent = 'Dados enviados para MySQL.';
+      $('sbStatus').className = 'cloud-badge';
+      updateSyncStatus('✅ Enviado', 'online');
+    } catch (err) {
+      $('sbStatus').textContent = 'Erro ao enviar: ' + err.message;
+      $('sbStatus').className = 'cloud-badge offline';
+      updateSyncStatus('❌ Erro ao enviar', 'offline');
+    }
+  }
+
+  async function sbPull() {
+    if (!sbClient) return alert('Faça login primeiro.');
+    updateSyncStatus('☁️ Baixando...', 'syncing');
+    try {
+      const data = await phpApi('api/data_pull.php', { method:'GET', headers:{} });
+      if (Array.isArray(data.activities)) {
+        activities = data.activities.map(normalizeActivity);
+        await saveActivitiesToDB(true);
+        clearForm();
+        render();
+        $('sbStatus').textContent = 'Dados baixados do MySQL.';
+        $('sbStatus').className = 'cloud-badge';
+        updateSyncStatus('✅ Sincronizado', 'online');
+      } else {
+        $('sbStatus').textContent = 'Sem base salva no MySQL.';
+        $('sbStatus').className = 'cloud-badge';
+        updateSyncStatus('⚡ IndexedDB pronto', 'online');
+      }
+    } catch (err) {
+      $('sbStatus').textContent = 'Erro ao baixar: ' + err.message;
+      $('sbStatus').className = 'cloud-badge offline';
+      updateSyncStatus('❌ Erro ao baixar', 'offline');
+    }
+  }
+
+  // ===== SERVICE WORKER =====
+  function registerServiceWorker() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('data:text/javascript;base64,' + btoa(`
+        const CACHE_NAME = 'naza-audit-v1';
+        const urlsToCache = ['./'];
+
+        self.addEventListener('install', event => {
+          event.waitUntil(
+            caches.open(CACHE_NAME)
+              .then(cache => cache.addAll(urlsToCache))
+          );
+        });
+
+        self.addEventListener('fetch', event => {
+          event.respondWith(
+            caches.match(event.request)
+              .then(response => {
+                if (response) return response;
+                return fetch(event.request);
+              })
+          );
+        });
+      `)).then(reg => {
+        console.log('Service Worker registrado:', reg.scope);
+      }).catch(err => {
+        console.log('Erro no Service Worker:', err);
+      });
+    }
+  }
+
+  // ===== INICIALIZAÇÃO =====
+  async function init() {
+    if (typeof Chart !== 'undefined') {
+      Chart.defaults.font.family = 'Inter, Segoe UI, Arial, sans-serif';
+      Chart.defaults.color = '#64748b';
+      Chart.defaults.borderColor = '#e2e8f0';
+    }
+
+    await initIndexedDB();
+    await loadActivitiesFromDB();
+    await initSupabase();
+    if (sbClient && isOnline) { try { await sbPull(); } catch(e) { console.error(e); } }
+    setupNetworkListeners();
+    setupEventListeners();
+    renderAllPhotoLists();
+    setActiveTab('dashboard');
+    render();
+    registerServiceWorker();
+  }
+
+  // Iniciar quando DOM estiver pronto
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+</script>
+</body>
+</html>
